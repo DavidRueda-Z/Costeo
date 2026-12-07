@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Registro de Usuario | CosteoPro</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="auth-wrapper">
+    <div class="auth-card auth-wide">
+      <div class="auth-header">
+        <h1>Registro de Usuario</h1>
+        <p>Crea tu cuenta profesional. Tu correo electrónico será tu identificador único (PK).</p>
+      </div>
+
+      <div id="alertaRegistro" class="alerta-box"></div>
+
+      <form id="formRegistro" class="form-grid" novalidate>
+        <div class="form-grid-2">
+          <div>
+            <label for="regNombre">Nombre completo *</label>
+            <input type="text" id="regNombre" placeholder="Ej. David Rueda Zuleta" required>
+          </div>
+          <div>
+            <label for="regNegocio">Nombre del establecimiento / negocio *</label>
+            <input type="text" id="regNegocio" placeholder="Ej. Restaurante La Estación" required>
+          </div>
+        </div>
+
+        <div class="form-grid-2">
+          <div>
+            <label for="regCargo">Cargo o rol *</label>
+            <select id="regCargo">
+              <option value="Administrador / Gerente">Administrador / Gerente</option>
+              <option value="Chef Ejecutivo">Chef Ejecutivo</option>
+              <option value="Bartender / Mixólogo">Bartender / Mixólogo</option>
+              <option value="Estudiante / Analista">Estudiante / Analista</option>
+            </select>
+          </div>
+          <div>
+            <label for="regTelefono">Teléfono de contacto *</label>
+            <input type="tel" id="regTelefono" placeholder="Ej. 3001234567" required>
+          </div>
+        </div>
+
+        <div class="form-grid-2">
+          <div>
+            <label for="regEmail">Correo electrónico (Primary Key) *</label>
+            <input type="email" id="regEmail" placeholder="usuario@gmail.com" required>
+            <span class="hint">Solo dominios oficiales (Gmail, Outlook/Hotmail) o institucionales (.edu).</span>
+          </div>
+          <div>
+            <label for="regEmailConfirm">Confirmar correo electrónico *</label>
+            <input type="email" id="regEmailConfirm" placeholder="Repite tu correo electrónico" required>
+            <span id="hintEmailMatch" class="hint"></span>
+          </div>
+        </div>
+
+        <div class="form-grid-2">
+          <div>
+            <label for="regPassword">Contraseña *</label>
+            <div class="input-group-password">
+              <input type="password" id="regPassword" placeholder="Crea una contraseña segura" required>
+              <button type="button" class="toggle-pass" onclick="toggleVisibilidad('regPassword', this)">Mostrar</button>
+            </div>
+            <ul class="checklist-pass" id="checklistPassword">
+              <li id="chk-longitud">○ Más de 8 caracteres (mínimo 9)</li>
+              <li id="chk-mayuscula">○ Al menos una letra mayúscula (A-Z)</li>
+              <li id="chk-numero">○ Al menos un número (0-9)</li>
+              <li id="chk-especial">○ Al menos un carácter especial (@#$%&*!)</li>
+            </ul>
+          </div>
+
+          <div>
+            <label for="regPasswordConfirm">Confirmar contraseña *</label>
+            <div class="input-group-password">
+              <input type="password" id="regPasswordConfirm" placeholder="Repite tu contraseña" required>
+              <button type="button" class="toggle-pass" onclick="toggleVisibilidad('regPasswordConfirm', this)">Mostrar</button>
+            </div>
+            <span id="hintPassMatch" class="hint"></span>
+          </div>
+        </div>
+
+        <div style="background: var(--fondo); padding: 16px; border-radius: 10px; border: 1px solid var(--borde);">
+          <strong style="display:block; font-size:0.9rem; color:var(--verde); margin-bottom:10px;">
+            Datos de verificación (para recuperación de contraseña)
+          </strong>
+          <div class="form-grid-2">
+            <div>
+              <label for="regPin">PIN de seguridad (4 dígitos) *</label>
+              <input type="password" id="regPin" maxlength="4" pattern="[0-9]{4}" placeholder="Ej. 4829" required>
+              <span class="hint">Código numérico de 4 cifras.</span>
+            </div>
+            <div>
+              <label for="regPregunta">Pregunta de seguridad *</label>
+              <select id="regPregunta">
+                <option value="¿Cuál es el nombre de tu primera mascota?">¿Cuál es el nombre de tu primera mascota?</option>
+                <option value="¿En qué ciudad naciste?">¿En qué ciudad naciste?</option>
+                <option value="¿Cuál es tu plato o bebida favorita?">¿Cuál es tu plato o bebida favorita?</option>
+                <option value="¿Cuál es el segundo nombre de tu madre?">¿Cuál es el segundo nombre de tu madre?</option>
+              </select>
+            </div>
+          </div>
+          <div style="margin-top: 12px;">
+            <label for="regRespuesta">Respuesta de seguridad *</label>
+            <input type="text" id="regRespuesta" placeholder="Escribe tu respuesta secreta" required>
+          </div>
+        </div>
+
+        <button type="submit" class="btn-principal btn-full">Crear Cuenta</button>
+      </form>
+
+      <div class="auth-footer">
+        <span>¿Ya tienes una cuenta? <a href="login.html" class="enlace">Inicia sesión aquí</a></span>
+        <a href="index.html" class="enlace">← Volver al Inicio</a>
+      </div>
+    </div>
+  </div>
+
+  <script src="db.js"></script>
+  <script>
+    const inputEmail = document.getElementById("regEmail");
+    const inputEmailConfirm = document.getElementById("regEmailConfirm");
+    const hintEmailMatch = document.getElementById("hintEmailMatch");
+
+    const inputPass = document.getElementById("regPassword");
+    const inputPassConfirm = document.getElementById("regPasswordConfirm");
+    const hintPassMatch = document.getElementById("hintPassMatch");
+
+    function verificarCoincidenciaCorreos() {
+      const e1 = inputEmail.value.trim().toLowerCase();
+      const e2 = inputEmailConfirm.value.trim().toLowerCase();
+      if (!e2) { hintEmailMatch.textContent = ""; return false; }
+      if (e1 === e2) {
+        hintEmailMatch.textContent = "Los correos electrónicos coinciden.";
+        hintEmailMatch.style.color = "var(--verde)";
+        return true;
+      } else {
+        hintEmailMatch.textContent = "Los correos electrónicos no coinciden.";
+        hintEmailMatch.style.color = "var(--rojo)";
+        return false;
+      }
+    }
+
+    inputEmail.addEventListener("input", verificarCoincidenciaCorreos);
+    inputEmailConfirm.addEventListener("input", verificarCoincidenciaCorreos);
+
+    function actualizarChecklistPassword() {
+      const res = validarPassword(inputPass.value);
+      const map = [
+        ["chk-longitud", res.reglas.longitud, "Más de 8 caracteres (mínimo 9)"],
+        ["chk-mayuscula", res.reglas.mayuscula, "Al menos una letra mayúscula (A-Z)"],
+        ["chk-numero", res.reglas.numero, "Al menos un número (0-9)"],
+        ["chk-especial", res.reglas.especial, "Al menos un carácter especial (@#$%&*!)"]
+      ];
+      map.forEach(([id, ok, texto]) => {
+        const li = document.getElementById(id);
+        li.className = ok ? "cumplido" : "";
+        li.textContent = (ok ? "✓ " : "○ ") + texto;
+      });
+      verificarCoincidenciaPasswords();
+    }
+
+    function verificarCoincidenciaPasswords() {
+      const p1 = inputPass.value;
+      const p2 = inputPassConfirm.value;
+      if (!p2) { hintPassMatch.textContent = ""; return false; }
+      if (p1 === p2) {
+        hintPassMatch.textContent = "Las contraseñas coinciden.";
+        hintPassMatch.style.color = "var(--verde)";
+        return true;
+      } else {
+        hintPassMatch.textContent = "Las contraseñas no coinciden.";
+        hintPassMatch.style.color = "var(--rojo)";
+        return false;
+      }
+    }
+
+    inputPass.addEventListener("input", actualizarChecklistPassword);
+    inputPassConfirm.addEventListener("input", verificarCoincidenciaPasswords);
+
+    document.getElementById("formRegistro").addEventListener("submit", function (e) {
+      e.preventDefault();
+      const alerta = document.getElementById("alertaRegistro");
+
+      const nombre = document.getElementById("regNombre").value.trim();
+      const negocio = document.getElementById("regNegocio").value.trim();
+      const cargo = document.getElementById("regCargo").value;
+      const telefono = document.getElementById("regTelefono").value.trim();
+      const email = inputEmail.value.trim().toLowerCase();
+      const emailConfirm = inputEmailConfirm.value.trim().toLowerCase();
+      const password = inputPass.value;
+      const passwordConfirm = inputPassConfirm.value;
+      const pin = document.getElementById("regPin").value.trim();
+      const preguntaSeguridad = document.getElementById("regPregunta").value;
+      const respuestaSeguridad = document.getElementById("regRespuesta").value.trim();
+
+      if (!nombre || !negocio || !telefono || !email || !password || !pin || !respuestaSeguridad) {
+        alerta.className = "alerta-box error";
+        alerta.textContent = "Por favor completa todos los campos obligatorios (*).";
+        return;
+      }
+
+      const valCorreo = validarCorreoOficial(email);
+      if (!valCorreo.valido) {
+        alerta.className = "alerta-box error";
+        alerta.textContent = valCorreo.mensaje;
+        return;
+      }
+
+      if (email !== emailConfirm) {
+        alerta.className = "alerta-box error";
+        alerta.textContent = "Los correos electrónicos digitados no coinciden.";
+        return;
+      }
+
+      const valPass = validarPassword(password);
+      if (!valPass.valida) {
+        alerta.className = "alerta-box error";
+        alerta.textContent = "La contraseña debe tener más de 8 caracteres, al menos 1 mayúscula, 1 número y 1 carácter especial.";
+        return;
+      }
+
+      if (password !== passwordConfirm) {
+        alerta.className = "alerta-box error";
+        alerta.textContent = "Las contraseñas digitadas no coinciden.";
+        return;
+      }
+
+      if (!/^\d{4}$/.test(pin)) {
+        alerta.className = "alerta-box error";
+        alerta.textContent = "El PIN de seguridad debe ser exactamente de 4 dígitos numéricos.";
+        return;
+      }
+
+      const registro = registrarUsuario({
+        email,
+        nombre,
+        negocio,
+        cargo,
+        telefono,
+        password,
+        pin,
+        preguntaSeguridad,
+        respuestaSeguridad: respuestaSeguridad.toLowerCase()
+      });
+
+      if (!registro.ok) {
+        alerta.className = "alerta-box error";
+        alerta.textContent = registro.mensaje;
+        return;
+      }
+
+      window.location.href = "login.html?registrado=1";
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Panel | CosteoPro</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header id="app-navbar" class="navbar"></header>
+
+  <main class="contenedor">
+    <div class="page-header">
+      <div>
+        <h1 id="saludoUsuario">Panel de control</h1>
+        <p id="subtituloNegocio">Resumen e historial reciente de tus fichas técnicas.</p>
+      </div>
+      <div style="display:flex; gap:10px; flex-wrap:wrap;">
+        <button class="btn-secundario" onclick="exportarBaseDatosJSON()">Exportar respaldo JSON</button>
+        <button class="btn-principal" onclick="irANuevaReceta()">+ Nueva receta</button>
+      </div>
+    </div>
+
+    <div class="rejilla">
+      <div class="dato">
+        <span>Total de recetas registradas</span>
+        <strong id="kpiTotalRecetas">0</strong>
+      </div>
+      <div class="dato">
+        <span>Última actividad registrada</span>
+        <strong id="kpiUltimaReceta" style="font-size:1.1rem;">Sin registros</strong>
+      </div>
+      <div class="dato final">
+        <span>Costo final promedio del menú</span>
+        <strong id="kpiCostoPromedio">$0</strong>
+      </div>
+    </div>
+
+    <section class="card">
+      <div class="seccion-header">
+        <h2>Historial de últimas recetas creadas o modificadas</h2>
+        <a href="calculadora.html" class="enlace">Ir a la calculadora →</a>
+      </div>
+
+      <div class="tabla-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Producto / Receta</th>
+              <th>Fecha y hora</th>
+              <th>Costo final (con CIF)</th>
+              <th>Precio sugerido</th>
+              <th style="text-align:right;">Acciones</th>
+            </tr>
+          </thead>
+          <tbody id="tablaHistorial"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script src="db.js"></script>
+  <script>
+    const usuario = requerirSesion();
+    if (usuario) {
+      renderizarNavbar("panel");
+      document.getElementById("saludoUsuario").textContent = `Hola, ${usuario.nombre}`;
+      document.getElementById("subtituloNegocio").textContent = `${usuario.negocio} · ${usuario.cargo}`;
+      cargarDashboard();
+    }
+
+    function formatoCOPSimple(n) {
+      return (Number(n) || 0).toLocaleString("es-CO", {
+        style: "currency",
+        currency: "COP",
+        maximumFractionDigits: 0
+      });
+    }
+
+    function irANuevaReceta() {
+      localStorage.removeItem(DB_KEYS.EDITAR_RECETA);
+      window.location.href = "calculadora.html";
+    }
+
+    function editarRecetaDesdeInicio(id) {
+      localStorage.setItem(DB_KEYS.EDITAR_RECETA, id);
+      window.location.href = "calculadora.html";
+    }
+
+    function eliminarDesdeInicio(id) {
+      if (!confirm("¿Seguro que deseas eliminar esta receta del historial?")) return;
+      eliminarRecetaDB(id);
+      cargarDashboard();
+    }
+
+    function cargarDashboard() {
+      const recetas = obtenerRecetasUsuario(usuario.email);
+      document.getElementById("kpiTotalRecetas").textContent = recetas.length;
+
+      if (recetas.length > 0) {
+        document.getElementById("kpiUltimaReceta").textContent = recetas[0].nombre;
+        const promedio = recetas.reduce((acc, r) => acc + (Number(r.costoFinal) || 0), 0) / recetas.length;
+        document.getElementById("kpiCostoPromedio").textContent = formatoCOPSimple(promedio);
+      } else {
+        document.getElementById("kpiUltimaReceta").textContent = "Sin registros aún";
+        document.getElementById("kpiCostoPromedio").textContent = "$0";
+      }
+
+      const tbody = document.getElementById("tablaHistorial");
+      if (recetas.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="5" style="text-align:center; color:var(--suave); padding:28px;">
+              Aún no has creado recetas. Haz clic en <strong>"+ Nueva Receta"</strong> para comenzar.
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      tbody.innerHTML = recetas.map(r => `
+        <tr>
+          <td><strong>${escaparTexto(r.nombre)}</strong></td>
+          <td style="font-size:0.85rem; color:var(--suave);">${formatoFechaHora(r.fechaModificacion)}</td>
+          <td><strong>${formatoCOPSimple(r.costoFinal)}</strong></td>
+          <td style="color:var(--verde); font-weight:700;">${formatoCOPSimple(r.precioSugerido)}</td>
+          <td style="text-align:right; white-space:nowrap;">
+            <button class="btn-secundario" style="padding:6px 12px; font-size:0.82rem;" onclick="editarRecetaDesdeInicio('${r.id}')">
+              Editar
+            </button>
+            <button class="btn-peligro" style="padding:6px 10px; font-size:0.82rem;" onclick="eliminarDesdeInicio('${r.id}')">
+              Eliminar
+            </button>
+          </td>
+        </tr>
+      `).join("");
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Inicio | CosteoPro</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="navbar">
+    <div class="navbar-inner">
+      <a href="index.html" class="brand">
+        <span>CosteoPro</span>
+      </a>
+      <div id="accionesInicioNav" class="nav-links">
+        <a href="index.html" class="nav-link activo">Inicio</a>
+        <a href="login.html" class="btn btn-secundario">Iniciar sesión</a>
+        <a href="registro.html" class="btn btn-principal">Crear cuenta</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="contenedor">
+    <section class="card hero-card">
+      <div class="hero-badge">Sistema de gestión e ingeniería de menú</div>
+      <h1 class="hero-title">Controla el costo exacto de tus recetas y fija precios rentables</h1>
+      <p class="hero-subtitle">
+        <strong>CosteoPro</strong> es una herramienta diseñada para restaurantes, bares y emprendimientos gastronómicos. 
+        Calcula el costo real por porción, incorpora gastos indirectos (CIF), proyecta precios de venta estratégicos y genera fichas técnicas listas para imprimir.
+      </p>
+
+      <div id="botonesHero" class="hero-actions">
+        <a href="login.html" class="btn btn-principal" style="padding: 12px 24px; font-size: 0.98rem;">
+          Comenzar ahora (Iniciar Sesión)
+        </a>
+        <a href="registro.html" class="btn btn-secundario" style="padding: 12px 24px; font-size: 0.98rem;">
+          Registrar nueva cuenta
+        </a>
+      </div>
+    </section>
+
+    <section>
+      <div class="seccion-header" style="margin-bottom: 14px;">
+        <h2>¿Qué puedes hacer en CosteoPro?</h2>
+      </div>
+
+      <div class="rejilla">
+        <article class="card feature-card">
+          <h3>1. Conversión métrica automática</h3>
+          <p>
+            Ingresa tus insumos tal como los compras (kilogramos, litros o unidades) y dosifícalos por gramos, mililitros o porciones sin hacer cálculos manuales.
+          </p>
+        </article>
+
+        <article class="card feature-card">
+          <h3>2. Cálculo de CIF y precio estratégico</h3>
+          <p>
+            Añade un porcentaje técnico de Costos Indirectos de Fabricación (gas, energía, agua) y obtén tres escenarios de precio comercial: <strong>Competitivo, Balanceado y Premium</strong>.
+          </p>
+        </article>
+
+        <article class="card feature-card">
+          <h3>3. Historial, JSON y ficha Técnica</h3>
+          <p>
+            Guarda tus recetas asociadas a tu perfil, lleva el registro de creaciones o modificaciones, exporta respaldos en formato <code>.json</code> e imprime fichas limpias.
+          </p>
+        </article>
+      </div>
+    </section>
+
+    <section class="card" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:16px;">
+      <div>
+        <h2 style="margin-bottom:4px;">¿Listo para costear tu menú?</h2>
+        <p class="hint" style="margin:0;">
+          Puedes ingresar con tu cuenta registrada o probar el sistema al instante con el usuario de demostración (<strong>demo@gmail.com</strong>).
+        </p>
+      </div>
+      <a href="login.html" id="btnFlujoInferior" class="btn btn-principal">Ir al inicio de sesión →</a>
+    </section>
+  </main>
+
+  <script src="db.js"></script>
+  <script>
+    const usuarioActual = obtenerUsuarioActivo();
+    if (usuarioActual) {
+      document.getElementById("accionesInicioNav").innerHTML = `
+        <a href="index.html" class="nav-link activo">Inicio</a>
+        <a href="inicio.html" class="nav-link">Panel</a>
+        <a href="calculadora.html" class="nav-link">Calculadora</a>
+        <a href="perfil.html" class="nav-link">Mi perfil</a>
+        <span class="user-pill">${escaparTexto(usuarioActual.nombre)}</span>
+        <button class="btn btn-secundario" style="padding: 6px 12px; font-size: 0.84rem;" onclick="cerrarSesion()">Cerrar sesión</button>
+      `;
+      document.getElementById("botonesHero").innerHTML = `
+        <a href="inicio.html" class="btn btn-principal" style="padding: 12px 24px; font-size: 0.98rem;">
+          Ir a mi panel
+        </a>
+        <a href="calculadora.html" class="btn btn-secundario" style="padding: 12px 24px; font-size: 0.98rem;">
+          Abrir calculadora de costeo
+        </a>
+      `;
+      const btnInf = document.getElementById("btnFlujoInferior");
+      btnInf.href = "inicio.html";
+      btnInf.textContent = "Ir a mi panel →";
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mi Perfil | CosteoPro</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header id="app-navbar" class="navbar"></header>
+
+  <main class="contenedor">
+    <div class="page-header">
+      <div>
+        <h1>Mi perfil y configuración</h1>
+        <p>Actualiza la información de tu cuenta y tus credenciales de seguridad.</p>
+      </div>
+    </div>
+
+    <div id="alertaPerfil" class="alerta-box"></div>
+
+    <section class="card">
+      <div class="seccion-header">
+        <h2>Información personal y del establecimiento</h2>
+      </div>
+
+      <form id="formPerfil" class="form-grid">
+        <div>
+          <label for="perfEmail">Correo electrónico registrado (Primary Key — No modificable)</label>
+          <input type="text" id="perfEmail" readonly>
+          <span class="hint">Por seguridad y unicidad de clave primaria (PK), el correo electrónico no puede modificarse y se muestra parcialmente oculto.</span>
+        </div>
+
+        <div class="form-grid-2">
+          <div>
+            <label for="perfNombre">Nombre completo *</label>
+            <input type="text" id="perfNombre" required>
+          </div>
+          <div>
+            <label for="perfNegocio">Establecimiento / Negocio *</label>
+            <input type="text" id="perfNegocio" required>
+          </div>
+        </div>
+
+        <div class="form-grid-2">
+          <div>
+            <label for="perfCargo">Cargo o rol *</label>
+            <select id="perfCargo">
+              <option value="Administrador / Gerente">Administrador / Gerente</option>
+              <option value="Chef Ejecutivo">Chef Ejecutivo</option>
+              <option value="Bartender / Mixólogo">Bartender / Mixólogo</option>
+              <option value="Estudiante / Analista">Estudiante / Analista</option>
+            </select>
+          </div>
+          <div>
+            <label for="perfTelefono">Teléfono de contacto *</label>
+            <input type="tel" id="perfTelefono" required>
+          </div>
+        </div>
+
+        <div style="background: var(--fondo); padding: 16px; border-radius: 10px; border: 1px solid var(--borde);">
+          <strong style="display:block; font-size:0.9rem; color:var(--verde); margin-bottom:10px;">
+            Datos de recuperación de cuenta
+          </strong>
+          <div class="form-grid-2">
+            <div>
+              <label for="perfPin">PIN de seguridad (4 dígitos) *</label>
+              <input type="text" id="perfPin" maxlength="4" pattern="[0-9]{4}" required>
+            </div>
+            <div>
+              <label for="perfPregunta">Pregunta de seguridad *</label>
+              <select id="perfPregunta">
+                <option value="¿Cuál es el nombre de tu primera mascota?">¿Cuál es el nombre de tu primera mascota?</option>
+                <option value="¿En qué ciudad naciste?">¿En qué ciudad naciste?</option>
+                <option value="¿Cuál es tu plato o bebida favorita?">¿Cuál es tu plato o bebida favorita?</option>
+                <option value="¿Cuál es el segundo nombre de tu madre?">¿Cuál es el segundo nombre de tu madre?</option>
+              </select>
+            </div>
+          </div>
+          <div style="margin-top: 12px;">
+            <label for="perfRespuesta">Respuesta de seguridad *</label>
+            <input type="text" id="perfRespuesta" required>
+          </div>
+        </div>
+
+        <div style="display:flex; justify-content:flex-end;">
+          <button type="submit" class="btn-principal">Guardar cambios del perfil</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="card">
+      <div class="seccion-header">
+        <h2>Actualizar contraseña</h2>
+      </div>
+
+      <form id="formCambiarClave" class="form-grid">
+        <div style="max-width: 420px;">
+          <label for="claveActual">Contraseña actual *</label>
+          <div class="input-group-password">
+            <input type="password" id="claveActual" required>
+            <button type="button" class="toggle-pass" onclick="toggleVisibilidad('claveActual', this)">Mostrar</button>
+          </div>
+        </div>
+
+        <div class="form-grid-2">
+          <div>
+            <label for="claveNueva">Nueva contraseña *</label>
+            <div class="input-group-password">
+              <input type="password" id="claveNueva" required>
+              <button type="button" class="toggle-pass" onclick="toggleVisibilidad('claveNueva', this)">Mostrar</button>
+            </div>
+            <span class="hint">Más de 8 caracteres, al menos 1 mayúscula, 1 número y 1 carácter especial.</span>
+          </div>
+          <div>
+            <label for="claveNuevaConfirm">Confirmar nueva contraseña *</label>
+            <div class="input-group-password">
+              <input type="password" id="claveNuevaConfirm" required>
+              <button type="button" class="toggle-pass" onclick="toggleVisibilidad('claveNuevaConfirm', this)">Mostrar</button>
+            </div>
+          </div>
+        </div>
+
+        <div style="display:flex; justify-content:flex-end;">
+          <button type="submit" class="btn-secundario">Actualizar contraseña</button>
+        </div>
+      </form>
+    </section>
+  </main>
+
+  <script src="db.js"></script>
+  <script>
+    const usuario = requerirSesion();
+    const alerta = document.getElementById("alertaPerfil");
+
+    if (usuario) {
+      renderizarNavbar("perfil");
+      document.getElementById("perfEmail").value = enmascararCorreo(usuario.email);
+      document.getElementById("perfNombre").value = usuario.nombre || "";
+      document.getElementById("perfNegocio").value = usuario.negocio || "";
+      document.getElementById("perfCargo").value = usuario.cargo || "Administrador / Gerente";
+      document.getElementById("perfTelefono").value = usuario.telefono || "";
+      document.getElementById("perfPin").value = usuario.pin || "";
+      document.getElementById("perfPregunta").value = usuario.preguntaSeguridad || "¿Cuál es el nombre de tu primera mascota?";
+      document.getElementById("perfRespuesta").value = usuario.respuestaSeguridad || "";
+    }
+
+    document.getElementById("formPerfil").addEventListener("submit", function (e) {
+      e.preventDefault();
+      const nombre = document.getElementById("perfNombre").value.trim();
+      const negocio = document.getElementById("perfNegocio").value.trim();
+      const cargo = document.getElementById("perfCargo").value;
+      const telefono = document.getElementById("perfTelefono").value.trim();
+      const pin = document.getElementById("perfPin").value.trim();
+      const preguntaSeguridad = document.getElementById("perfPregunta").value;
+      const respuestaSeguridad = document.getElementById("perfRespuesta").value.trim().toLowerCase();
+
+      if (!nombre || !negocio || !telefono || !/^\d{4}$/.test(pin) || !respuestaSeguridad) {
+        alerta.className = "alerta-box error";
+        alerta.textContent = "Verifica que todos los campos estén completos y que el PIN tenga 4 dígitos.";
+        window.scrollTo({ top: 0, behavior: "smooth" });
+        return;
+      }
+
+      const res = actualizarUsuario(usuario.email, {
+        nombre, negocio, cargo, telefono, pin, preguntaSeguridad, respuestaSeguridad
+      });
+
+      if (res.ok) {
+        alerta.className = "alerta-box exito";
+        alerta.textContent = "Información de perfil actualizada correctamente.";
+        renderizarNavbar("perfil");
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+    });
+
+    document.getElementById("formCambiarClave").addEventListener("submit", function (e) {
+      e.preventDefault();
+      const actual = document.getElementById("claveActual").value;
+      const nueva = document.getElementById("claveNueva").value;
+      const confirmar = document.getElementById("claveNuevaConfirm").value;
+
+      const usuarioActualizado = obtenerUsuarioActivo();
+      if (actual !== usuarioActualizado.password) {
+        alerta.className = "alerta-box error";
+        alerta.textContent = "La contraseña actual ingresada es incorrecta.";
+        window.scrollTo({ top: 0, behavior: "smooth" });
+        return;
+      }
+
+      const val = validarPassword(nueva);
+      if (!val.valida) {
+        alerta.className = "alerta-box error";
+        alerta.textContent = "La nueva contraseña debe tener más de 8 caracteres, 1 mayúscula, 1 número y 1 carácter especial.";
+        window.scrollTo({ top: 0, behavior: "smooth" });
+        return;
+      }
+
+      if (nueva !== confirmar) {
+        alerta.className = "alerta-box error";
+        alerta.textContent = "La nueva contraseña y su confirmación no coinciden.";
+        window.scrollTo({ top: 0, behavior: "smooth" });
+        return;
+      }
+
+      actualizarUsuario(usuarioActualizado.email, { password: nueva });
+      document.getElementById("formCambiarClave").reset();
+      alerta.className = "alerta-box exito";
+      alerta.textContent = "Contraseña actualizada exitosamente.";
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+  </script>
+</body>
+</html>

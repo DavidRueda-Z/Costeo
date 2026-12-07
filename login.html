@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Iniciar Sesión | CosteoPro</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="auth-wrapper">
+    <div class="auth-card">
+      <div class="auth-header">
+        <h1>Bienvenido a CosteoPro</h1>
+        <p>Inicia sesión para gestionar tus fichas técnicas y precios.</p>
+      </div>
+
+      <div id="alertaLogin" class="alerta-box"></div>
+
+      <form id="formLogin" class="form-grid" novalidate>
+        <div>
+          <label for="loginEmail">Correo electrónico</label>
+          <input type="email" id="loginEmail" placeholder="ejemplo@gmail.com" required>
+        </div>
+
+        <div>
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <label for="loginPassword">Contraseña</label>
+            <a href="recuperar.html" class="enlace" style="font-size:0.8rem;">¿Olvidaste tu contraseña?</a>
+          </div>
+          <div class="input-group-password">
+            <input type="password" id="loginPassword" placeholder="Ingresa tu contraseña" required>
+            <button type="button" class="toggle-pass" onclick="toggleVisibilidad('loginPassword', this)">Mostrar</button>
+          </div>
+        </div>
+
+        <button type="submit" class="btn-principal btn-full" style="margin-top: 4px;">
+          Iniciar Sesión
+        </button>
+      </form>
+
+      <div class="auth-footer">
+        <span>¿Aún no tienes una cuenta? <a href="registro.html" class="enlace">Regístrate aquí</a></span>
+        <span style="font-size: 0.78rem; color: var(--suave);">
+          Cuenta demo rápida: <strong>demo@gmail.com</strong> / <strong>Admin1234*</strong>
+        </span>
+        <a href="index.html" class="enlace">← Volver al Inicio</a>
+      </div>
+    </div>
+  </div>
+
+  <script src="db.js"></script>
+  <script>
+    if (obtenerUsuarioActivo()) {
+      window.location.href = "inicio.html";
+    }
+
+    const params = new URLSearchParams(window.location.search);
+    const alerta = document.getElementById("alertaLogin");
+    if (params.get("registrado") === "1") {
+      alerta.className = "alerta-box exito";
+      alerta.textContent = "Cuenta creada exitosamente. Ya puedes iniciar sesión.";
+    } else if (params.get("recuperado") === "1") {
+      alerta.className = "alerta-box exito";
+      alerta.textContent = "Contraseña actualizada correctamente. Inicia sesión con tu nueva clave.";
+    }
+
+    document.getElementById("formLogin").addEventListener("submit", function (e) {
+      e.preventDefault();
+      const email = document.getElementById("loginEmail").value.trim();
+      const password = document.getElementById("loginPassword").value;
+
+      if (!email || !password) {
+        alerta.className = "alerta-box error";
+        alerta.textContent = "Por favor completa tu correo electrónico y contraseña.";
+        return;
+      }
+
+      const resultado = iniciarSesionUsuario(email, password);
+      if (!resultado.ok) {
+        alerta.className = "alerta-box error";
+        alerta.textContent = resultado.mensaje;
+        return;
+      }
+
+      window.location.href = "inicio.html";
+    });
+  </script>
+</body>
+</html>

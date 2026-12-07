@@ -1,0 +1,494 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Calculadora de Costeo | CosteoPro</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header id="app-navbar" class="navbar"></header>
+
+  <main class="contenedor">
+    <div class="page-header">
+      <div>
+        <h1>Calculadora de Costeo</h1>
+        <p>Sistema inteligente para ingeniería de menú y fijación de precios.</p>
+      </div>
+      <div style="display:flex; gap:10px;">
+        <button class="btn-principal" onclick="crearNuevaReceta()">+ Nueva receta</button>
+        <button class="btn-secundario" onclick="abrirModal('modalRepositorio')">Mis recetas</button>
+      </div>
+    </div>
+
+    <section class="card">
+      <div style="margin-bottom: 20px;">
+        <label for="nombreReceta">Nombre del producto o receta</label>
+        <input type="text" id="nombreReceta" style="font-size:1.2rem; font-weight:700; color:var(--verde); background:var(--verde-claro);" placeholder="Ej. Mojito Tradicional, Hamburguesa Clásica...">
+      </div>
+
+      <div class="seccion-header">
+        <h2>1. Ingredientes de la receta</h2>
+      </div>
+      <p class="hint" style="margin-top:0; margin-bottom:16px;">
+        Selecciona las unidades de compra y de uso (g, kg, ml, L o und). El sistema realiza la conversión métrica automáticamente.
+      </p>
+      <div class="tabla-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Ingrediente</th>
+              <th>Cantidad comprada</th>
+              <th>Precio de compra</th>
+              <th>Cantidad usada</th>
+              <th style="text-align:right">Costo en receta</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="filas"></tbody>
+        </table>
+      </div>
+      <button id="agregar" class="btn-principal" style="margin-top:16px;">+ Agregar ingrediente</button>
+    </section>
+
+    <section class="card">
+      <div class="seccion-header">
+        <h2>2. Costo de la receta y CIF</h2>
+        <button class="btn-ayuda" onclick="abrirModal('modalCif')">?</button>
+      </div>
+
+      <div style="max-width:280px; margin-bottom:14px;">
+        <label for="cif">CIF - Costos indirectos (%)</label>
+        <input id="cif" type="number" value="10" min="0" max="100">
+      </div>
+      <p class="hint" id="ayudaCif" style="margin-bottom:16px;"></p>
+
+      <details class="calculadora">
+        <summary>¿No sabes cuál es tu porcentaje de CIF? Calcúlalo aquí</summary>
+        <p class="hint" style="margin-bottom:12px;">Ingresa los gastos indirectos mensuales estimados para calcular la tasa recomendada (máximo 15%).</p>
+        <div class="rejilla">
+          <div><label for="g-gas">Gas</label><input id="g-gas" type="number" value="300000"></div>
+          <div><label for="g-luz">Electricidad/Agua</label><input id="g-luz" type="number" value="250000"></div>
+          <div><label for="g-arriendo">Arriendo</label><input id="g-arriendo" type="number" value="1200000"></div>
+          <div><label for="g-otros">Otros (Empaques, hielo, limpieza)</label><input id="g-otros" type="number" value="150000"></div>
+        </div>
+        <div class="hint" id="resultadoCif" style="margin-top:14px;"></div>
+        <button id="usarCif" class="btn-principal" style="margin-top:10px;">Usar este porcentaje</button>
+        <p style="color:var(--verde); font-weight:600; font-size:0.85rem;" id="estadoCif"></p>
+      </details>
+
+      <div class="rejilla">
+        <div class="dato"><span>Costo directo (Ingredientes)</span><strong id="total">—</strong></div>
+        <div class="dato"><span>CIF (Costos Indirectos)</span><strong id="valorCif">—</strong></div>
+        <div class="dato final"><span>Costo final total</span><strong id="costoFinal">—</strong></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="seccion-header">
+        <h2>3. Sugerencias de precio</h2>
+        <button class="btn-ayuda" onclick="abrirModal('modalEstrategia')">?</button>
+      </div>
+
+      <div class="rejilla" id="objetivos" style="max-width:900px; margin-bottom:16px;"></div>
+
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+        <span class="hint" style="margin:0;">Rango de rentabilidad saludable: entre 20% y 40%.</span>
+        <button class="enlace" id="restaurar">Restaurar predeterminados</button>
+      </div>
+
+      <div class="rejilla" id="precios"></div>
+
+      <div class="acciones-finales">
+        <button class="btn-secundario" onclick="window.print()">Imprimir ficha técnica</button>
+        <button class="btn-secundario" onclick="exportarRecetaJSON()">Descargar receta</button>
+        <button class="btn-secundario" onclick="document.getElementById('inputJsonFile').click()">Cargar receta</button>
+        <input type="file" id="inputJsonFile" accept=".json" style="display:none" onchange="importarRecetaJSON(event)">
+        <button class="btn-principal" id="btnGuardarReceta">Guardar receta</button>
+      </div>
+    </section>
+  </main>
+
+  <div id="modalRepositorio" class="modal-overlay" onclick="cerrarFuera(event, 'modalRepositorio')">
+    <div class="modal-card">
+      <button class="cerrar-modal" onclick="cerrarModal('modalRepositorio')">×</button>
+      <h3 style="margin-top:0; color:var(--verde);">Mis recetas guardadas</h3>
+      <p class="hint">Selecciona una receta de tu cuenta para cargarla, editarla o imprimirla.</p>
+      <div id="listaRecetas" class="lista-recetas"></div>
+    </div>
+  </div>
+
+  <div id="modalCif" class="modal-overlay" onclick="cerrarFuera(event, 'modalCif')">
+    <div class="modal-card">
+      <button class="cerrar-modal" onclick="cerrarModal('modalCif')">×</button>
+      <h3 style="margin-top:0; color:var(--verde);">¿Qué son los costos indirectos (CIF)?</h3>
+      <p>Gastos operativos necesarios (gas, electricidad, agua, desgaste) que se aplican como tasa porcentual sobre la materia prima (recomendado entre 5% y 15%).</p>
+    </div>
+  </div>
+
+  <div id="modalEstrategia" class="modal-overlay" onclick="cerrarFuera(event, 'modalEstrategia')">
+    <div class="modal-card">
+      <button class="cerrar-modal" onclick="cerrarModal('modalEstrategia')">×</button>
+      <h3 style="margin-top:0; color:var(--verde);">Estrategia y costo objetivo</h3>
+      <p>El <strong>costo objetivo</strong> es el porcentaje del precio de venta destinado a producir el plato. Ejemplo: un 30% significa que de $100, $30 cubren insumos y $70 cubren operación y utilidad.</p>
+    </div>
+  </div>
+
+  <script src="db.js"></script>
+  <script>
+    const usuarioActivo = requerirSesion();
+    if (usuarioActivo) {
+      renderizarNavbar("calculadora");
+    }
+
+    function abrirModal(id) {
+      if (id === "modalRepositorio") renderizarListaRecetas();
+      document.getElementById(id).style.display = "flex";
+    }
+    function cerrarModal(id) { document.getElementById(id).style.display = "none"; }
+    function cerrarFuera(event, id) { if (event.target === document.getElementById(id)) cerrarModal(id); }
+
+    const UNIDADES = {
+      g:   { familia: "peso",    factor: 1,    base: "g"   },
+      kg:  { familia: "peso",    factor: 1000, base: "g"   },
+      ml:  { familia: "volumen", factor: 1,    base: "ml"  },
+      L:   { familia: "volumen", factor: 1000, base: "ml"  },
+      und: { familia: "unidad",  factor: 1,    base: "und" }
+    };
+    const OPCIONES_UNIDAD = [["g", "gr"], ["kg", "kg"], ["ml", "ml"], ["L", "L"], ["und", "und"]];
+    const COSTO_MIN = 20, COSTO_MAX = 40;
+
+    function formatoCOP(n) { return n.toLocaleString("es-CO", { style: "currency", currency: "COP", minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+    function formatoPrecio(n) { return n.toLocaleString("es-CO", { style: "currency", currency: "COP", maximumFractionDigits: 0 }); }
+    function formatoUnidad(n) { return n.toLocaleString("es-CO", { style: "currency", currency: "COP", minimumFractionDigits: 2, maximumFractionDigits: n < 1 ? 4 : 2 }); }
+    function num1(n) { return n.toFixed(1).replace(".", ","); }
+    function porcentaje(n) { return num1(n) + " %"; }
+
+    class Observable {
+      constructor() { this._observadores = []; }
+      suscribir(obs) { this._observadores.push(obs); }
+      notificar(evento) { this._observadores.forEach(o => o.actualizar(this, evento)); }
+    }
+
+    class EstrategiaPrecio {
+      constructor() { this.objetivo = this.recomendado; }
+      redondear(precioExacto) { return Math.ceil(precioExacto / 500 - 1e-9) * 500; }
+      esValida() { return !isNaN(this.objetivo) && this.objetivo > 0 && this.objetivo < 100; }
+      calcular(costoFinal) {
+        if (!this.esValida()) return { valida: false };
+        const precioExacto = costoFinal / (this.objetivo / 100);
+        const precio = this.redondear(precioExacto);
+        const costoReal = costoFinal / precio * 100;
+        let aviso = this.objetivo > COSTO_MAX ? "margen-bajo" : (this.objetivo < COSTO_MIN ? "precio-alto" : null);
+        return { valida: true, precio, costoReal, quedaPct: 100 - costoReal, aviso };
+      }
+    }
+    class Competitivo extends EstrategiaPrecio { get nombre() { return "Competitivo"; } get recomendado() { return 35; } }
+    class Balanceado extends EstrategiaPrecio { get nombre() { return "Balanceado"; } get recomendado() { return 30; } get destacada() { return true; } }
+    class Premium extends EstrategiaPrecio { get nombre() { return "Premium"; } get recomendado() { return 25; } redondear(pe) { return Math.ceil(pe / 1000 - 1e-9) * 1000; } }
+
+    function crearEstrategias() { return [new Competitivo(), new Balanceado(), new Premium()]; }
+
+    class Ingrediente {
+      constructor(d = {}) {
+        this.nombre = d.nombre ?? "";
+        this.cantidad = d.cantidad ?? "";
+        this.unidadCompra = d.unidadCompra ?? "g";
+        this.precio = d.precio ?? "";
+        this.dosis = d.dosis ?? "";
+        this.unidadDosis = d.unidadDosis ?? "g";
+      }
+      establecer(campo, valor) {
+        this[campo] = valor;
+        if (campo === "unidadCompra" && UNIDADES[this.unidadCompra].familia !== UNIDADES[this.unidadDosis].familia) {
+          this.unidadDosis = UNIDADES[this.unidadCompra].base;
+        }
+      }
+      calcularCosto() {
+        const p = parseFloat(this.precio), c = parseFloat(this.cantidad), d = parseFloat(this.dosis);
+        if (isNaN(p) || isNaN(c) || isNaN(d) || c <= 0) return { tipo: "vacio" };
+        const uc = UNIDADES[this.unidadCompra], ud = UNIDADES[this.unidadDosis];
+        if (uc.familia !== ud.familia) return { tipo: "error", mensaje: `Incompatible (${uc.familia} vs ${ud.familia})` };
+        const cBase = c * uc.factor, dBase = d * ud.factor, costoPBase = p / cBase;
+        return { tipo: "ok", costo: dBase * costoPBase, costoPorBase: costoPBase, base: uc.base };
+      }
+    }
+
+    class Receta extends Observable {
+      constructor(ingredientes, estrategias) {
+        super();
+        this.id = Date.now().toString();
+        this.ingredientes = ingredientes;
+        this.estrategias = estrategias;
+        this.cifPct = 10;
+      }
+      agregarIngrediente() { this.ingredientes.push(new Ingrediente()); this.notificar("estructura"); }
+      quitarIngrediente(i) { this.ingredientes.splice(i, 1); this.notificar("estructura"); }
+      modificarIngrediente(i, campo, valor) { this.ingredientes[i].establecer(campo, valor); this.notificar("datos"); }
+      establecerCif(pct) { this.cifPct = pct; this.notificar("datos"); }
+      establecerObjetivo(k, valor) { this.estrategias[k].objetivo = valor; this.notificar("datos"); }
+      restaurarObjetivos() { this.estrategias.forEach(e => e.objetivo = e.recomendado); this.notificar("objetivos"); }
+      resumen() {
+        const total = this.ingredientes.reduce((s, i) => { const r = i.calcularCosto(); return r.tipo === "ok" ? s + r.costo : s; }, 0);
+        const cif = total * this.cifPct / 100;
+        const costoFinal = total + cif;
+        const bal = this.estrategias[1].calcular(costoFinal);
+        return { total, cif, costoFinal, cifPct: this.cifPct, precioSugerido: bal.valida ? bal.precio : 0 };
+      }
+    }
+
+    class CalculadoraCIF {
+      calcular(gas, luz, arriendo, otros) {
+        const totalGastos = gas + luz + arriendo + otros;
+        if (totalGastos <= 0) return { totalGastos: 0, porcentaje: 0 };
+        let tasa = (totalGastos / 20000000) * 100;
+        if (tasa < 3) tasa = 3;
+        if (tasa > 15) tasa = 15;
+        return { totalGastos, porcentaje: Math.round(tasa * 10) / 10 };
+      }
+    }
+
+    const OPCIONES_HTML = (elegida) => OPCIONES_UNIDAD.map(o => `<option value="${o[0]}"${o[0] === elegida ? " selected" : ""}>${o[1]}</option>`).join("");
+
+    class VistaIngredientes {
+      constructor() { this.tbody = document.getElementById("filas"); }
+      actualizar(r, ev) {
+        if (ev === "todo" || ev === "estructura") {
+          this.tbody.innerHTML = "";
+          r.ingredientes.forEach((ing, i) => {
+            const tr = document.createElement("tr");
+            tr.innerHTML = `
+              <td><input type="text" data-i="${i}" data-campo="nombre" value="${escaparTexto(ing.nombre)}" placeholder="Insumo"></td>
+              <td><div class="pair"><input type="number" min="0" step="any" data-i="${i}" data-campo="cantidad" value="${ing.cantidad}"><select data-i="${i}" data-campo="unidadCompra">${OPCIONES_HTML(ing.unidadCompra)}</select></div></td>
+              <td><input type="number" min="0" step="any" data-i="${i}" data-campo="precio" value="${ing.precio}"></td>
+              <td><div class="pair"><input type="number" min="0" step="any" data-i="${i}" data-campo="dosis" value="${ing.dosis}"><select data-i="${i}" data-campo="unidadDosis">${OPCIONES_HTML(ing.unidadDosis)}</select></div></td>
+              <td style="text-align:right; font-weight:600;" id="costo-${i}">—</td>
+              <td><button class="borrar" data-borrar="${i}">×</button></td>`;
+            this.tbody.appendChild(tr);
+          });
+        }
+        r.ingredientes.forEach((ing, i) => {
+          const selectDosis = this.tbody.querySelector(`select[data-i="${i}"][data-campo="unidadDosis"]`);
+          if (selectDosis) selectDosis.value = ing.unidadDosis;
+          const celda = document.getElementById("costo-" + i), res = ing.calcularCosto();
+          if (res.tipo === "vacio") celda.textContent = "—";
+          else if (res.tipo === "error") celda.innerHTML = `<span style="color:var(--rojo); font-size:0.78rem;">${res.mensaje}</span>`;
+          else celda.innerHTML = `${formatoCOP(res.costo)}<small style="display:block; font-weight:400; color:var(--suave); font-size:0.75rem;">${formatoUnidad(res.costoPorBase)} por ${res.base}</small>`;
+        });
+      }
+    }
+
+    class VistaGeneral {
+      actualizar(r) {
+        const res = r.resumen();
+        document.getElementById("total").textContent = formatoCOP(res.total);
+        document.getElementById("valorCif").textContent = formatoCOP(res.cif);
+        document.getElementById("costoFinal").textContent = formatoCOP(res.costoFinal);
+        document.getElementById("ayudaCif").innerHTML = res.total > 0
+          ? `Con un CIF de <strong>${porcentaje(res.cifPct)}</strong>, por cada $100 de insumos sumas $${num1(res.cifPct)} indirectos. Total receta: <strong>${formatoCOP(res.costoFinal)}</strong>.`
+          : "";
+
+        document.getElementById("objetivos").innerHTML = r.estrategias.map((e, k) => `
+          <div><label for="t${k}">${e.nombre} (%)</label><input id="t${k}" type="number" data-k="${k}" value="${e.objetivo}"></div>`).join("");
+
+        document.getElementById("precios").innerHTML = res.costoFinal > 0
+          ? r.estrategias.map(e => {
+              const p = e.calcular(res.costoFinal), recomendada = e.destacada && !p.aviso;
+              return `<div class="tarjeta-precio ${recomendada ? "recomendada" : ""}">
+                <h3>${e.nombre} · Objetivo ${e.objetivo}%</h3>
+                <div class="precio">${formatoPrecio(p.precio)}</div>
+                <div class="leyenda"><span>Costo: ${porcentaje(p.costoReal)}</span><span>Margen: ${porcentaje(p.quedaPct)}</span></div>
+              </div>`;
+            }).join("")
+          : "<p style='color:var(--suave); font-size:0.9rem;'>Agrega ingredientes para ver las proyecciones de precio.</p>";
+      }
+    }
+
+    class VistaCalculadoraCIF {
+      constructor() {
+        this.caja = document.getElementById("resultadoCif");
+        this.boton = document.getElementById("usarCif");
+        this.estado = document.getElementById("estadoCif");
+      }
+      mostrar(res) {
+        this.estado.textContent = "";
+        if (!res || res.totalGastos <= 0) {
+          this.caja.textContent = "Ingresa los valores de tus gastos mensuales para calcular.";
+          this.boton.disabled = true;
+          return;
+        }
+        this.caja.innerHTML = `Gastos Mensuales: <strong>${formatoPrecio(res.totalGastos)}</strong> → Tasa CIF recomendada: <strong>${porcentaje(res.porcentaje)}</strong> (Máx. 15%)`;
+        this.boton.textContent = `Usar ${porcentaje(res.porcentaje)} como CIF`;
+        this.boton.disabled = false;
+      }
+      confirmar(pct) { this.estado.textContent = `Porcentaje CIF actualizado a ${porcentaje(pct)}.`; }
+    }
+
+    function crearNuevaReceta() {
+      receta.id = Date.now().toString();
+      document.getElementById("nombreReceta").value = "";
+      receta.ingredientes = [new Ingrediente()];
+      receta.notificar("todo");
+    }
+
+    function construirObjetoReceta() {
+      const nombreInput = document.getElementById("nombreReceta").value.trim() || "receta_sin_nombre";
+      const res = receta.resumen();
+      return {
+        id: receta.id,
+        usuarioEmail: usuarioActivo.email,
+        nombre: nombreInput,
+        cifPct: receta.cifPct,
+        ingredientes: receta.ingredientes.map(i => ({
+          nombre: i.nombre, cantidad: i.cantidad, unidadCompra: i.unidadCompra,
+          precio: i.precio, dosis: i.dosis, unidadDosis: i.unidadDosis
+        })),
+        estrategias: receta.estrategias.map(e => e.objetivo),
+        costoDirecto: res.total,
+        costoFinal: res.costoFinal,
+        precioSugerido: res.precioSugerido
+      };
+    }
+
+    function guardarRecetaEnStorage() {
+      const nombreInput = document.getElementById("nombreReceta").value.trim();
+      if (!nombreInput) { alert("Por favor ponle un nombre al producto antes de guardar."); return; }
+      guardarRecetaDB(construirObjetoReceta());
+      alert(`Receta "${nombreInput}" guardada en tu historial y base de datos local.`);
+    }
+
+    function exportarRecetaJSON() {
+      const data = construirObjetoReceta();
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `${data.nombre.toLowerCase().replace(/[^a-z0-9]/g, "_")}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function importarRecetaJSON(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        try {
+          const datos = JSON.parse(e.target.result);
+          if (!datos.ingredientes || !Array.isArray(datos.ingredientes)) throw new Error("Formato JSON inválido.");
+          cargarDatosEnLienzo(datos);
+          alert(`Receta "${datos.nombre || "Importada"}" cargada correctamente.`);
+        } catch (err) {
+          alert("Error al leer el JSON: " + err.message);
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = "";
+    }
+
+    function cargarDatosEnLienzo(datos) {
+      receta.id = datos.id || Date.now().toString();
+      document.getElementById("nombreReceta").value = datos.nombre || "";
+      receta.cifPct = datos.cifPct ?? 10;
+      document.getElementById("cif").value = receta.cifPct;
+      receta.ingredientes = datos.ingredientes.map(d => new Ingrediente(d));
+      if (datos.estrategias) {
+        datos.estrategias.forEach((obj, i) => { if (receta.estrategias[i]) receta.estrategias[i].objetivo = obj; });
+      }
+      receta.notificar("todo");
+    }
+
+    function cargarRecetaDesdeStorage(id) {
+      const datos = obtenerRecetasUsuario(usuarioActivo.email).find(r => r.id === id);
+      if (!datos) return;
+      cargarDatosEnLienzo(datos);
+      cerrarModal("modalRepositorio");
+    }
+
+    function eliminarRecetaModal(id) {
+      if (!confirm("¿Seguro que deseas eliminar esta receta?")) return;
+      eliminarRecetaDB(id);
+      if (receta.id === id) crearNuevaReceta();
+      renderizarListaRecetas();
+    }
+
+    function renderizarListaRecetas() {
+      const lista = document.getElementById("listaRecetas");
+      const guardadas = obtenerRecetasUsuario(usuarioActivo.email);
+      if (guardadas.length === 0) {
+        lista.innerHTML = "<p style='color:var(--suave); text-align:center;'>Aún no tienes recetas guardadas en tu cuenta.</p>";
+        return;
+      }
+      lista.innerHTML = guardadas.map(r => `
+        <div class="item-receta">
+          <div>
+            <strong>${escaparTexto(r.nombre)}</strong>
+            <span style="display:block; font-size:0.82rem; color:var(--suave);">${r.accion} · ${formatoFechaHora(r.fechaModificacion)}</span>
+          </div>
+          <div style="display:flex; gap:8px;">
+            <button class="btn-secundario" style="padding:6px 12px; font-size:0.85rem;" onclick="cargarRecetaDesdeStorage('${r.id}')">Cargar</button>
+            <button class="btn-peligro" style="padding:6px 12px; font-size:0.85rem;" onclick="eliminarRecetaModal('${r.id}')">Eliminar</button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    class ControladorReceta {
+      constructor(receta, calcCif, vistaCif) {
+        this.receta = receta;
+        this.calcCif = calcCif;
+        this.vistaCif = vistaCif;
+        this.cifCalculado = null;
+        this.idsGastos = ["g-gas", "g-luz", "g-arriendo", "g-otros"];
+        this.eventos();
+      }
+      leer(id) { return parseFloat(document.getElementById(id).value) || 0; }
+      eventos() {
+        const self = this;
+        document.getElementById("filas").addEventListener("input", e => { if (e.target.dataset.campo) self.receta.modificarIngrediente(Number(e.target.dataset.i), e.target.dataset.campo, e.target.value); });
+        document.getElementById("filas").addEventListener("click", e => { if (e.target.dataset.borrar) self.receta.quitarIngrediente(Number(e.target.dataset.borrar)); });
+        document.getElementById("agregar").addEventListener("click", () => self.receta.agregarIngrediente());
+        document.getElementById("cif").addEventListener("input", e => self.receta.establecerCif(parseFloat(e.target.value) || 0));
+        document.getElementById("objetivos").addEventListener("input", e => { if (e.target.dataset.k) self.receta.establecerObjetivo(Number(e.target.dataset.k), parseFloat(e.target.value)); });
+        document.getElementById("restaurar").addEventListener("click", () => self.receta.restaurarObjetivos());
+        document.getElementById("btnGuardarReceta").addEventListener("click", guardarRecetaEnStorage);
+
+        this.idsGastos.forEach(id => {
+          const el = document.getElementById(id);
+          if (el) el.addEventListener("input", () => self.recalcularCIF());
+        });
+
+        document.getElementById("usarCif").addEventListener("click", () => {
+          if (self.cifCalculado === null) return;
+          document.getElementById("cif").value = self.cifCalculado;
+          self.receta.establecerCif(self.cifCalculado);
+          self.vistaCif.confirmar(self.cifCalculado);
+        });
+      }
+      recalcularCIF() {
+        const res = this.calcCif.calcular(this.leer("g-gas"), this.leer("g-luz"), this.leer("g-arriendo"), this.leer("g-otros"));
+        this.cifCalculado = res ? res.porcentaje : null;
+        this.vistaCif.mostrar(res);
+      }
+    }
+
+    const receta = new Receta([new Ingrediente()], crearEstrategias());
+    receta.suscribir(new VistaIngredientes());
+    receta.suscribir(new VistaGeneral());
+
+    const vistaCif = new VistaCalculadoraCIF();
+    const controlador = new ControladorReceta(receta, new CalculadoraCIF(), vistaCif);
+    controlador.recalcularCIF();
+
+    const idEditar = localStorage.getItem(DB_KEYS.EDITAR_RECETA);
+    if (idEditar && usuarioActivo) {
+      localStorage.removeItem(DB_KEYS.EDITAR_RECETA);
+      const encontrada = obtenerRecetasUsuario(usuarioActivo.email).find(r => r.id === idEditar);
+      if (encontrada) cargarDatosEnLienzo(encontrada);
+      else receta.notificar("todo");
+    } else {
+      receta.notificar("todo");
+    }
+  </script>
+</body>
+</html>

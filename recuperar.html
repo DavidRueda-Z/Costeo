@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Recuperar Contraseña | CosteoPro</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="auth-wrapper">
+    <div class="auth-card">
+      <div class="auth-header">
+        <h1>Recuperar Contraseña</h1>
+        <p id="subtituloPaso">Ingresa tu correo registrado para enviarte el enlace de verificación.</p>
+      </div>
+
+      <div id="alertaRecuperar" class="alerta-box"></div>
+
+      <form id="paso1Form" class="form-grid">
+        <div>
+          <label for="recEmail">Correo electrónico registrado</label>
+          <input type="email" id="recEmail" placeholder="ejemplo@gmail.com" required>
+        </div>
+        <button type="submit" class="btn-principal btn-full">Enviar enlace de recuperación</button>
+      </form>
+
+      <div id="cajaEnlaceEnviado" style="display:none; margin-top:16px;">
+        <div style="background: var(--fondo); border: 1px solid var(--borde); border-radius: 10px; padding: 16px;">
+          <span style="font-size:0.75rem; font-weight:700; color:var(--verde); text-transform:uppercase;">
+            Correo enviado a <span id="correoEnmascaradoSpan"></span>
+          </span>
+          <p style="font-size:0.86rem; margin:8px 0 12px;">
+            Hemos enviado un enlace seguro de restablecimiento. Haz clic en el botón inferior para verificar tus datos de seguridad:
+          </p>
+          <button type="button" id="btnAbrirEnlace" class="btn-principal btn-full">
+            Abrir enlace de verificación de cuenta
+          </button>
+        </div>
+      </div>
+
+      <form id="paso2Form" class="form-grid" style="display:none;">
+        <div style="background: var(--verde-claro); padding: 12px; border-radius: 8px; font-size: 0.85rem;">
+          Cuenta verificada: <strong id="cuentaEnlaceSpan"></strong>
+        </div>
+
+        <div>
+          <label for="verPin">1. Ingresa tu PIN de seguridad (4 dígitos)</label>
+          <input type="password" id="verPin" maxlength="4" placeholder="••••" required>
+        </div>
+
+        <div>
+          <label id="labelPreguntaSeguridad" for="verRespuesta">2. Pregunta de seguridad</label>
+          <input type="text" id="verRespuesta" placeholder="Escribe tu respuesta registrada" required>
+        </div>
+
+        <button type="submit" class="btn-principal btn-full">Verificar identidad</button>
+      </form>
+
+      <form id="paso3Form" class="form-grid" style="display:none;">
+        <div>
+          <label for="nuevaPass">Nueva contraseña</label>
+          <div class="input-group-password">
+            <input type="password" id="nuevaPass" placeholder="Mín. 9 caracteres, 1 mayús, 1 núm, 1 especial" required>
+            <button type="button" class="toggle-pass" onclick="toggleVisibilidad('nuevaPass', this)">Mostrar</button>
+          </div>
+          <span class="hint">Debe tener más de 8 caracteres, una mayúscula, un número y un carácter especial.</span>
+        </div>
+
+        <div>
+          <label for="nuevaPassConfirm">Confirmar nueva contraseña</label>
+          <div class="input-group-password">
+            <input type="password" id="nuevaPassConfirm" placeholder="Repite tu nueva contraseña" required>
+            <button type="button" class="toggle-pass" onclick="toggleVisibilidad('nuevaPassConfirm', this)">Mostrar</button>
+          </div>
+        </div>
+
+        <button type="submit" class="btn-principal btn-full">Guardar nueva contraseña</button>
+      </form>
+
+      <div class="auth-footer">
+        <a href="login.html" class="enlace">← Volver al inicio de sesión</a>
+        <a href="index.html" class="enlace">← Volver al Inicio</a>
+      </div>
+    </div>
+  </div>
+
+  <script src="db.js"></script>
+  <script>
+    let usuarioObjetivo = null;
+    const alerta = document.getElementById("alertaRecuperar");
+
+    document.getElementById("paso1Form").addEventListener("submit", function (e) {
+      e.preventDefault();
+      const email = document.getElementById("recEmail").value.trim().toLowerCase();
+      const usuario = buscarUsuarioPorEmail(email);
+
+      if (!usuario) {
+        alerta.className = "alerta-box error";
+        alerta.textContent = "No encontramos ninguna cuenta registrada con ese correo electrónico.";
+        return;
+      }
+
+      usuarioObjetivo = usuario;
+      alerta.className = "alerta-box exito";
+      alerta.textContent = "Solicitud procesada. Revisa el enlace generado abajo.";
+
+      document.getElementById("paso1Form").style.display = "none";
+      document.getElementById("correoEnmascaradoSpan").textContent = enmascararCorreo(usuario.email);
+      document.getElementById("cajaEnlaceEnviado").style.display = "block";
+    });
+
+    document.getElementById("btnAbrirEnlace").addEventListener("click", function () {
+      if (!usuarioObjetivo) return;
+      alerta.className = "alerta-box";
+      document.getElementById("cajaEnlaceEnviado").style.display = "none";
+      document.getElementById("subtituloPaso").textContent = "Verifica tu identidad respondiendo tus datos de seguridad.";
+      document.getElementById("cuentaEnlaceSpan").textContent = enmascararCorreo(usuarioObjetivo.email);
+      document.getElementById("labelPreguntaSeguridad").textContent = "2. " + usuarioObjetivo.preguntaSeguridad;
+      document.getElementById("paso2Form").style.display = "grid";
+    });
+
+    document.getElementById("paso2Form").addEventListener("submit", function (e) {
+      e.preventDefault();
+      const pinIngresado = document.getElementById("verPin").value.trim();
+      const respIngresada = document.getElementById("verRespuesta").value.trim().toLowerCase();
+
+      if (pinIngresado !== usuarioObjetivo.pin || respIngresada !== usuarioObjetivo.respuestaSeguridad.toLowerCase()) {
+        alerta.className = "alerta-box error";
+        alerta.textContent = "El PIN o la respuesta de seguridad no coinciden con los registros de esta cuenta.";
+        return;
+      }
+
+      alerta.className = "alerta-box exito";
+      alerta.textContent = "Identidad verificada. Ahora define tu nueva contraseña.";
+      document.getElementById("paso2Form").style.display = "none";
+      document.getElementById("subtituloPaso").textContent = "Establece una nueva contraseña segura para tu cuenta.";
+      document.getElementById("paso3Form").style.display = "grid";
+    });
+
+    document.getElementById("paso3Form").addEventListener("submit", function (e) {
+      e.preventDefault();
+      const p1 = document.getElementById("nuevaPass").value;
+      const p2 = document.getElementById("nuevaPassConfirm").value;
+
+      const val = validarPassword(p1);
+      if (!val.valida) {
+        alerta.className = "alerta-box error";
+        alerta.textContent = "La contraseña debe tener más de 8 caracteres, 1 mayúscula, 1 número y 1 carácter especial.";
+        return;
+      }
+
+      if (p1 !== p2) {
+        alerta.className = "alerta-box error";
+        alerta.textContent = "Las contraseñas no coinciden.";
+        return;
+      }
+
+      actualizarUsuario(usuarioObjetivo.email, { password: p1 });
+      window.location.href = "login.html?recuperado=1";
+    });
+  </script>
+</body>
+</html>
